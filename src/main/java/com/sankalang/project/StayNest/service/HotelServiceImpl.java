@@ -1,6 +1,8 @@
 package com.sankalang.project.StayNest.service;
 
 import com.sankalang.project.StayNest.dto.HotelDto;
+import com.sankalang.project.StayNest.entity.Hotel;
+import com.sankalang.project.StayNest.exception.ResourceNotFoundException;
 import com.sankalang.project.StayNest.repository.HotelRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,12 +19,40 @@ public class HotelServiceImpl implements HotelService{
 
 
     @Override
-    public HotelDto createNewHotel(HotelDto hotel) {
-        return null;
+    public HotelDto createNewHotel(HotelDto hotelDto) {
+        log.info("creating a new hotel with name :{}" , hotelDto.getName());
+        Hotel hotel = modelMapper.map(hotelDto , Hotel.class);
+        hotel.setActive(false);
+        hotel = hotelRepository.save(hotel);
+        log.info("created a new hotel with Id:{}", hotelDto.getId());
+        return modelMapper.map(hotel , HotelDto.class);
     }
 
     @Override
     public HotelDto getHotelById(Long id) {
-        return null;
+        log.info("getting the hotel with Id:{}" , id);
+        Hotel hotel = hotelRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("hotel not found with id : " +id));
+        return modelMapper.map(hotel , HotelDto.class);
+    }
+
+    @Override
+    public HotelDto updateHotelById(Long id, HotelDto hotelDto) {
+        log.info("updating the hotel with Id:{}" , id);
+        Hotel hotel = hotelRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("hotel not found with id : " +id));
+        modelMapper.map(hotelDto , hotel);
+        hotel.setId(id);
+        hotel = hotelRepository.save(hotel);
+        return modelMapper.map(hotel , HotelDto.class);
+    }
+
+    @Override
+    public void deleteHotelById(Long id) {
+        boolean exist = hotelRepository.existsById(id);
+        if(!exist) throw new ResourceNotFoundException("hotel not found with id : " +id);
+        hotelRepository.deleteById(id);
     }
 }
