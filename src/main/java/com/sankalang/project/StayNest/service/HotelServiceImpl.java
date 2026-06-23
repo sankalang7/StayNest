@@ -55,4 +55,14 @@ public class HotelServiceImpl implements HotelService{
         if(!exist) throw new ResourceNotFoundException("hotel not found with id : " +id);
         hotelRepository.deleteById(id);
     }
+
+    @Override
+    public void activateHotel(Long id) {
+        log.info("activating the hotel with Id:{}" , id);
+        Hotel hotel = hotelRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("hotel not found with id : " +id));
+
+        hotel.setActive(true);
+    }
 }
