@@ -1,7 +1,7 @@
 package com.sankalang.project.StayNest.controller;
 
 import com.sankalang.project.StayNest.dto.HotelDto;
-import com.sankalang.project.StayNest.service.HotelServiceImpl;
+import com.sankalang.project.StayNest.service.HotelService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 @Slf4j
 public class HotelController {
 
-    private final HotelServiceImpl hotelService;
+    private final HotelService hotelService;
 
     @PostMapping
     public ResponseEntity<HotelDto> createNewHotel(@RequestBody HotelDto hotelDto){
