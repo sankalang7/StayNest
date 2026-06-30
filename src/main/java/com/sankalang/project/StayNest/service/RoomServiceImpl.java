@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -20,6 +21,7 @@ import java.util.stream.Collectors;
 public class RoomServiceImpl implements RoomService{
 
     private final RoomRepository roomRepository;
+    private final InventoryService inventoryService;
     private final HotelRepository hotelRepository;
     private final ModelMapper modelMapper;
 
@@ -32,6 +34,11 @@ public class RoomServiceImpl implements RoomService{
         Room room = modelMapper.map(roomDto , Room.class);
         room.setHotel(hotel);
         room = roomRepository.save(room);
+
+        if(hotel.getActive()){
+            inventoryService.initializeRoomForAYear(room);
+        }
+
         return modelMapper.map(room , RoomDto.class);
     }
 
@@ -55,12 +62,14 @@ public class RoomServiceImpl implements RoomService{
         return modelMapper.map(room , RoomDto.class);
     }
 
+    @Transactional
     @Override
     public void deleteRoomById(Long roomId) {
-        log.info("deleting rooms with Id :{}" , roomId);
-        boolean exist = roomRepository.existsById(roomId);
-        if(!exist) throw new ResourceNotFoundException("room not found with id : " +roomId);
-
+        log.info("Deleting the room with ID: {}", roomId);
+        Room room = roomRepository
+                .findById(roomId)
+                .orElseThrow(() -> new ResourceNotFoundException("Room not found with ID: "+roomId));
+        inventoryService.deleteFutureInventories(room);
         roomRepository.deleteById(roomId);
 
     }

@@ -2,8 +2,10 @@ package com.sankalang.project.StayNest.service;
 
 import com.sankalang.project.StayNest.dto.HotelDto;
 import com.sankalang.project.StayNest.entity.Hotel;
+import com.sankalang.project.StayNest.entity.Room;
 import com.sankalang.project.StayNest.exception.ResourceNotFoundException;
 import com.sankalang.project.StayNest.repository.HotelRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Service;
 public class HotelServiceImpl implements HotelService{
 
    private final HotelRepository hotelRepository;
+   private final InventoryService inventoryService;
    private final ModelMapper modelMapper;
 
 
@@ -49,13 +52,21 @@ public class HotelServiceImpl implements HotelService{
         return modelMapper.map(hotel , HotelDto.class);
     }
 
+    @Transactional
     @Override
     public void deleteHotelById(Long id) {
-        boolean exist = hotelRepository.existsById(id);
-        if(!exist) throw new ResourceNotFoundException("hotel not found with id : " +id);
+        Hotel hotel = hotelRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("hotel not found with id : " +id));
         hotelRepository.deleteById(id);
+
+        for(Room room: hotel.getRooms()) {
+            inventoryService.deleteFutureInventories(room);
+        }
+
     }
 
+    @Transactional
     @Override
     public void activateHotel(Long id) {
         log.info("activating the hotel with Id:{}" , id);
@@ -64,5 +75,10 @@ public class HotelServiceImpl implements HotelService{
                 .orElseThrow(() -> new ResourceNotFoundException("hotel not found with id : " +id));
 
         hotel.setActive(true);
+
+        // assuming only do it once
+        for(Room room: hotel.getRooms()) {
+            inventoryService.initializeRoomForAYear(room);
+        }
     }
 }
